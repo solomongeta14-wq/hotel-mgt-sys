@@ -38,3 +38,10 @@ Provide hotel management and authorized staff with a real-time operational overv
 
 ## Known Limitations (Module 01 Scope)
 - Drill-down pages in Module 01 provide read/filter views and alert acknowledgement/resolution; full CRUD for rooms, categories, reservations, check-in/out, billing, housekeeping, and maintenance will be expanded sequentially in Modules 02–20.
+
+## Verification & Test Results
+- `npm run lint` (`tsc --noEmit` on `backend` & `frontend`): Passed (0 errors)
+- `npm run build` (`tsc` + `vite build`): Passed (`dist/` generated cleanly)
+- `npm run test --workspace=backend`: 3 test files, 13 tests passed against live PostgreSQL 17.4 (`tests/unit/occupancy.test.ts`, `tests/unit/permissions.test.ts`, `tests/integration/api.test.ts`)
+- `npm run test --workspace=frontend`: 1 test file, 3 tests passed (`src/test/dashboard.test.tsx`)
+
