@@ -317,7 +317,7 @@ export function MainDashboardPage() {
               )}
 
               {data.occupancy && (
-                <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-900 p-5 text-white shadow-xs">
+                <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 p-5 text-white shadow-sm animate-fade-up">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="text-xs font-medium uppercase tracking-wider text-amber-400">
@@ -328,6 +328,15 @@ export function MainDashboardPage() {
                     <span className="rounded-lg bg-amber-500/20 p-2.5 text-amber-400">
                       <Percent className="h-5 w-5" />
                     </span>
+                  </div>
+
+                  <div className="mt-3">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all duration-700 ease-out"
+                        style={{ width: `${Math.min(Math.max(data.occupancy.occupancyRate, 0), 100)}%` }}
+                      />
+                    </div>
                   </div>
 
                   <div className="mt-4 space-y-2 border-t border-slate-800 pt-3 text-xs text-slate-300">

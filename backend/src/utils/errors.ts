@@ -35,3 +35,9 @@ export class ValidationError extends AppError {
     super(400, 'VALIDATION_ERROR', message, details);
   }
 }
+
+export class ConflictError extends AppError {
+  constructor(message = 'Operation conflicts with existing records', details?: unknown) {
+    super(409, 'CONFLICT', message, details);
+  }
+}

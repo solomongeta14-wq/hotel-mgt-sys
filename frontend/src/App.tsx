@@ -9,10 +9,10 @@ import {
   OperationsDetailPage,
   PaymentsDetailPage,
   RevenueDetailPage,
-  RoomsDetailPage,
 } from './pages/DrilldownPages';
 import { LoginPage } from './pages/LoginPage';
 import { MainDashboardPage } from './pages/MainDashboardPage';
+import { RoomsManagementPage } from './pages/RoomsManagementPage';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -62,7 +62,15 @@ export function AppRoutes() {
           path="dashboard/rooms"
           element={
             <PermissionGuard permission="dashboard:rooms:view">
-              <RoomsDetailPage />
+              <RoomsManagementPage />
+            </PermissionGuard>
+          }
+        />
+        <Route
+          path="rooms"
+          element={
+            <PermissionGuard permission="dashboard:rooms:view">
+              <RoomsManagementPage />
             </PermissionGuard>
           }
         />
