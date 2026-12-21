@@ -66,6 +66,10 @@ export async function seedDatabase(): Promise<void> {
       name: 'Acknowledge & Resolve Alerts',
       module: 'dashboard',
     },
+    { code: PERMISSIONS.ROOM_MANAGE, name: 'Create, Edit & Deactivate Rooms', module: 'rooms' },
+    { code: PERMISSIONS.ROOM_STATUS_UPDATE, name: 'Update Room Cleaning Status', module: 'rooms' },
+    { code: PERMISSIONS.ROOM_OUT_OF_SERVICE, name: 'Mark Rooms Out of Service', module: 'rooms' },
+    { code: PERMISSIONS.ROOM_ASSIGN, name: 'Assign Rooms to Reservations', module: 'rooms' },
   ];
 
   const permissionMap = new Map<string, string>();
@@ -171,69 +175,67 @@ export async function seedDatabase(): Promise<void> {
   }
 
   // Clear previously seeded operational records idempotently
+  await prisma.roomAssignmentHistory.deleteMany({});
+  await prisma.roomStatusHistory.deleteMany({});
   await prisma.operationalAlert.deleteMany({ where: { isSeeded: true } });
   await prisma.guestActivity.deleteMany({ where: { isSeeded: true } });
   await prisma.payment.deleteMany({ where: { isSeeded: true } });
   await prisma.reservation.deleteMany({ where: { isSeeded: true } });
-  await prisma.room.deleteMany({ where: { isSeeded: true } });
-  await prisma.roomCategory.deleteMany({ where: { isSeeded: true } });
   await prisma.guest.deleteMany({ where: { isSeeded: true } });
 
-  // 5. Room Categories
-  const categories = await Promise.all([
-    prisma.roomCategory.create({
-      data: {
-        code: 'STD-SGL',
-        name: 'Standard Single',
-        description: 'Cozy city-view room ideal for solo business travelers',
-        baseRate: 3200,
-        maxAdults: 1,
-        maxChildren: 0,
-        bedType: 'Single',
-        amenities: ['Wi-Fi', 'Work Desk', 'Smart TV', 'Coffee Maker'],
-        isSeeded: true,
-      },
-    }),
-    prisma.roomCategory.create({
-      data: {
-        code: 'DLX-DBL',
-        name: 'Deluxe Double',
-        description: 'Spacious double room with balcony and lounge seating',
-        baseRate: 5400,
-        maxAdults: 2,
-        maxChildren: 1,
-        bedType: 'Queen',
-        amenities: ['Wi-Fi', 'Balcony', 'Minibar', 'Rain Shower', 'Safe'],
-        isSeeded: true,
-      },
-    }),
-    prisma.roomCategory.create({
-      data: {
-        code: 'EXEC-SUITE',
-        name: 'Executive Suite',
-        description: 'Separate living area, dining nook, and club lounge access',
-        baseRate: 9800,
-        maxAdults: 3,
-        maxChildren: 2,
-        bedType: 'King',
-        amenities: ['Wi-Fi', 'Club Access', 'Espresso Machine', 'Bathtub', 'Airport Shuttle'],
-        isSeeded: true,
-      },
-    }),
-    prisma.roomCategory.create({
-      data: {
-        code: 'PRES-SUITE',
-        name: 'Presidential Suite',
-        description: 'Panoramic top-floor suite with private terrace and concierge',
-        baseRate: 18500,
-        maxAdults: 4,
-        maxChildren: 2,
-        bedType: 'King + Twin',
-        amenities: ['Private Terrace', 'Butler Service', 'Jacuzzi', 'Meeting Room'],
-        isSeeded: true,
-      },
-    }),
-  ]);
+  // 5. Room Categories (upserted by code so non-seeded rooms never break FK)
+  const categorySeeds = [
+    {
+      code: 'STD-SGL',
+      name: 'Standard Single',
+      description: 'Cozy city-view room ideal for solo business travelers',
+      baseRate: 3200,
+      maxAdults: 1,
+      maxChildren: 0,
+      bedType: 'Single',
+      amenities: ['Wi-Fi', 'Work Desk', 'Smart TV', 'Coffee Maker'],
+    },
+    {
+      code: 'DLX-DBL',
+      name: 'Deluxe Double',
+      description: 'Spacious double room with balcony and lounge seating',
+      baseRate: 5400,
+      maxAdults: 2,
+      maxChildren: 1,
+      bedType: 'Queen',
+      amenities: ['Wi-Fi', 'Balcony', 'Minibar', 'Rain Shower', 'Safe'],
+    },
+    {
+      code: 'EXEC-SUITE',
+      name: 'Executive Suite',
+      description: 'Separate living area, dining nook, and club lounge access',
+      baseRate: 9800,
+      maxAdults: 3,
+      maxChildren: 2,
+      bedType: 'King',
+      amenities: ['Wi-Fi', 'Club Access', 'Espresso Machine', 'Bathtub', 'Airport Shuttle'],
+    },
+    {
+      code: 'PRES-SUITE',
+      name: 'Presidential Suite',
+      description: 'Panoramic top-floor suite with private terrace and concierge',
+      baseRate: 18500,
+      maxAdults: 4,
+      maxChildren: 2,
+      bedType: 'King + Twin',
+      amenities: ['Private Terrace', 'Butler Service', 'Jacuzzi', 'Meeting Room'],
+    },
+  ];
+
+  const categories = await Promise.all(
+    categorySeeds.map((cat) =>
+      prisma.roomCategory.upsert({
+        where: { code: cat.code },
+        update: { ...cat, isSeeded: true },
+        create: { ...cat, isSeeded: true },
+      }),
+    ),
+  );
 
   // 6. Rooms (20 rooms across statuses)
   const roomSpecs: Array<{
@@ -280,22 +282,59 @@ export async function seedDatabase(): Promise<void> {
     { roomNumber: '501', floor: 5, wing: 'Penthouse', categoryIdx: 3, status: RoomStatus.OCCUPIED },
   ];
 
+  const ROOM_PHOTOS_BY_CAT = [
+    [
+      'https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=900&q=80',
+      'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=900&q=80',
+    ],
+    [
+      'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=900&q=80',
+      'https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=900&q=80',
+    ],
+    [
+      'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=900&q=80',
+      'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=900&q=80',
+    ],
+    [
+      'https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=900&q=80',
+      'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=900&q=80',
+    ],
+  ];
+
   const rooms = await Promise.all(
-    roomSpecs.map((r) =>
-      prisma.room.create({
-        data: {
-          roomNumber: r.roomNumber,
-          floor: r.floor,
-          wing: r.wing,
-          categoryId: categories[r.categoryIdx].id,
-          capacity: categories[r.categoryIdx].maxAdults + categories[r.categoryIdx].maxChildren,
-          bedConfiguration: categories[r.categoryIdx].bedType,
-          status: r.status,
-          notes: r.notes,
-          isSeeded: true,
-        },
-      }),
-    ),
+    roomSpecs.map((r) => {
+      const cat = categories[r.categoryIdx];
+      const isAccessible = r.floor === 1 || r.roomNumber === '203' || r.roomNumber === '305';
+      const roomPayload = {
+        roomNumber: r.roomNumber,
+        floor: r.floor,
+        building: r.floor >= 4 ? 'Skyline Tower' : 'Main Building',
+        wing: r.wing,
+        categoryId: cat.id,
+        capacity: cat.maxAdults + cat.maxChildren,
+        bedConfiguration: cat.bedType,
+        description: `${cat.name} located on Floor ${r.floor} (${r.wing} Wing) with modern hospitality finishes.`,
+        amenities: cat.amenities,
+        facilities: ['High-Speed Wi-Fi', 'Climate Control', '24/7 Room Service', 'In-Room Safe'],
+        accessibilityFeatures: isAccessible
+          ? ['Step-free entrance', 'Roll-in shower', 'Grab bars']
+          : [],
+        photos: ROOM_PHOTOS_BY_CAT[r.categoryIdx],
+        status: r.status,
+        outOfServiceReason:
+          r.status === RoomStatus.OUT_OF_SERVICE || r.status === RoomStatus.MAINTENANCE
+            ? r.notes ?? 'Scheduled engineering work'
+            : null,
+        notes: r.notes ?? null,
+        isActive: true,
+        isSeeded: true,
+      };
+      return prisma.room.upsert({
+        where: { roomNumber: r.roomNumber },
+        update: roomPayload,
+        create: roomPayload,
+      });
+    }),
   );
 
   const roomByNum = new Map(rooms.map((r) => [r.roomNumber, r]));
@@ -593,6 +632,70 @@ export async function seedDatabase(): Promise<void> {
     });
     createdReservations.push(created);
   }
+
+  // Confirmed reservation awaiting room assignment (for Module 02 assignment workflow)
+  const awaitingAssignment = await prisma.reservation.create({
+    data: {
+      bookingReference: 'GH-2026-1013',
+      guestId: guests[5].id,
+      roomCategoryId: categories[1].id,
+      roomId: null,
+      checkInDate: utcDayOffset(1, 14),
+      checkOutDate: utcDayOffset(4, 12),
+      adults: 2,
+      children: 0,
+      status: ReservationStatus.CONFIRMED,
+      channel: BookingChannel.WEBSITE,
+      totalAmount: 16200,
+      specialRequests: 'Quiet room away from elevator',
+      isSeeded: true,
+    },
+  });
+  createdReservations.push(awaitingAssignment);
+
+  // Seed Room Status & Assignment History
+  await prisma.roomStatusHistory.createMany({
+    data: [
+      {
+        roomId: roomByNum.get('206')!.id,
+        previousStatus: RoomStatus.AVAILABLE,
+        newStatus: RoomStatus.MAINTENANCE,
+        reason: 'HVAC thermostat replacement scheduled',
+        changedById: managerUserId,
+      },
+      {
+        roomId: roomByNum.get('403')!.id,
+        previousStatus: RoomStatus.DIRTY,
+        newStatus: RoomStatus.OUT_OF_SERVICE,
+        reason: 'Balcony railing repainting',
+        changedById: managerUserId,
+      },
+      {
+        roomId: roomByNum.get('103')!.id,
+        previousStatus: RoomStatus.OCCUPIED,
+        newStatus: RoomStatus.DIRTY,
+        reason: 'Guest checked out of GH-2026-1008',
+        changedById: managerUserId,
+      },
+    ],
+  });
+
+  await prisma.roomAssignmentHistory.createMany({
+    data: [
+      {
+        roomId: roomByNum.get('501')!.id,
+        reservationId: createdReservations[0].id,
+        assignedById: managerUserId,
+        notes: 'VIP Presidential Suite pre-assignment',
+      },
+      {
+        roomId: roomByNum.get('401')!.id,
+        reservationId: createdReservations[1].id,
+        assignedById: managerUserId,
+        notes: 'Early check-in room allocation',
+      },
+    ],
+  });
 
   // 9. Payments across departments and time buckets (daily, weekly, monthly, annual)
   const paymentSeeds = [
