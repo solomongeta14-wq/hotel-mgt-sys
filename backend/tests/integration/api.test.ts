@@ -23,6 +23,11 @@ describe('Module 01 API Integration Tests', () => {
   let housekeepingToken = '';
 
   beforeAll(async () => {
+    await prisma.operationalAlert.deleteMany({ where: { isSeeded: false } });
+    await prisma.guestActivity.deleteMany({ where: { isSeeded: false } });
+    await prisma.payment.deleteMany({ where: { isSeeded: false } });
+    await prisma.reservation.deleteMany({ where: { isSeeded: false } });
+    await prisma.room.deleteMany({ where: { isSeeded: false } });
     await seedDatabase();
     managerToken = await loginAs('manager@grandhorizon.et');
     receptionistToken = await loginAs('reception@grandhorizon.et');
