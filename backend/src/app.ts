@@ -7,6 +7,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { authRouter } from './routes/auth.routes.js';
 import { dashboardRouter } from './routes/dashboard.routes.js';
 import { healthRouter } from './routes/health.routes.js';
+import { roomsRouter } from './routes/rooms.routes.js';
 
 export function createApp() {
   const app = express();
@@ -36,6 +37,7 @@ export function createApp() {
   app.use('/api/health', healthRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/dashboard', dashboardRouter);
+  app.use('/api/rooms', roomsRouter);
 
   app.use((_req, res) => {
     res.status(404).json({
