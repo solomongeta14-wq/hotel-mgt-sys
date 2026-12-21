@@ -1,13 +1,17 @@
 import type {
+  AssignableReservation,
   AuthUser,
   BookingItem,
+  CreateRoomPayload,
   DashboardOverview,
   GuestActivityItem,
   OperationalAlertItem,
   PaymentItem,
   PeriodPreset,
   RevenueSummary,
+  RoomCategoryItem,
   RoomDetailItem,
+  RoomFullDetail,
 } from '../types/dashboard';
 
 const TOKEN_KEY = 'hms_auth_token';
@@ -135,5 +139,61 @@ export const api = {
     request<OperationalAlertItem>(`/api/dashboard/alerts/${id}`, {
       method: 'PATCH',
       body: JSON.stringify({ status }),
+    }),
+
+  // Module 02: Room Management APIs
+  listRooms: (params: {
+    search?: string;
+    floor?: string;
+    categoryId?: string;
+    minCapacity?: string;
+    status?: string;
+    includeInactive?: boolean;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params.search) qs.set('search', params.search);
+    if (params.floor) qs.set('floor', params.floor);
+    if (params.categoryId) qs.set('categoryId', params.categoryId);
+    if (params.minCapacity) qs.set('minCapacity', params.minCapacity);
+    if (params.status) qs.set('status', params.status);
+    if (params.includeInactive) qs.set('includeInactive', 'true');
+    return request<RoomDetailItem[]>(`/api/rooms?${qs.toString()}`);
+  },
+
+  getRoomDetail: (id: string) => request<RoomFullDetail>(`/api/rooms/${id}`),
+
+  getRoomCategories: () => request<RoomCategoryItem[]>('/api/rooms/categories'),
+
+  getAssignableReservations: () =>
+    request<AssignableReservation[]>('/api/rooms/assignable-reservations'),
+
+  createRoom: (payload: CreateRoomPayload) =>
+    request<RoomDetailItem>('/api/rooms', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateRoom: (id: string, payload: Partial<CreateRoomPayload>) =>
+    request<RoomDetailItem>(`/api/rooms/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  toggleRoomActive: (id: string, isActive: boolean, reason?: string) =>
+    request<RoomDetailItem>(`/api/rooms/${id}/active`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive, reason }),
+    }),
+
+  updateRoomStatus: (id: string, status: string, reason?: string) =>
+    request<RoomDetailItem>(`/api/rooms/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, reason }),
+    }),
+
+  assignRoom: (id: string, reservationId: string, notes?: string) =>
+    request<unknown>(`/api/rooms/${id}/assign`, {
+      method: 'POST',
+      body: JSON.stringify({ reservationId, notes }),
     }),
 };

@@ -173,14 +173,60 @@ export interface DashboardOverview {
   operationalAlerts: OperationalAlertItem[] | null;
 }
 
+export interface RoomCategoryItem {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  baseRate: number;
+  maxAdults: number;
+  maxChildren: number;
+  bedType: string;
+  amenities: string[];
+}
+
+export interface RoomStatusHistoryItem {
+  id: string;
+  previousStatus: string;
+  newStatus: string;
+  reason: string | null;
+  createdAt: string;
+  changedBy: { id: string; fullName: string; email: string } | null;
+}
+
+export interface RoomAssignmentHistoryItem {
+  id: string;
+  previousRoomId: string | null;
+  notes: string | null;
+  createdAt: string;
+  assignedBy: { id: string; fullName: string } | null;
+  reservation: {
+    id: string;
+    bookingReference: string;
+    checkInDate: string;
+    checkOutDate: string;
+    status: string;
+    guest: { id: string; fullName: string };
+  };
+}
+
 export interface RoomDetailItem {
   id: string;
   roomNumber: string;
   floor: number;
+  building: string;
   wing: string;
+  categoryId: string;
   capacity: number;
   bedConfiguration: string;
+  description: string | null;
+  amenities: string[];
+  facilities: string[];
+  accessibilityFeatures: string[];
+  photos: string[];
   status: string;
+  outOfServiceReason: string | null;
+  isActive: boolean;
   notes: string | null;
   isSeeded: boolean;
   category: {
@@ -189,4 +235,46 @@ export interface RoomDetailItem {
     code: string;
     baseRate: number;
   };
+  reservations?: Array<{
+    id: string;
+    bookingReference: string;
+    checkInDate: string;
+    checkOutDate: string;
+    status: string;
+    guest: { id: string; fullName: string; phone?: string; vipStatus?: boolean };
+  }>;
+}
+
+export interface RoomFullDetail extends RoomDetailItem {
+  statusHistory: RoomStatusHistoryItem[];
+  assignmentHistory: RoomAssignmentHistoryItem[];
+}
+
+export interface AssignableReservation {
+  id: string;
+  bookingReference: string;
+  checkInDate: string;
+  checkOutDate: string;
+  status: string;
+  totalAmount: number;
+  roomId: string | null;
+  guest: { id: string; fullName: string; vipStatus: boolean };
+  roomCategory: { id: string; name: string; code: string };
+  room: { id: string; roomNumber: string } | null;
+}
+
+export interface CreateRoomPayload {
+  roomNumber: string;
+  floor: number;
+  building: string;
+  wing: string;
+  categoryId: string;
+  capacity: number;
+  bedConfiguration: string;
+  description?: string;
+  amenities?: string[];
+  facilities?: string[];
+  accessibilityFeatures?: string[];
+  photos?: string[];
+  notes?: string;
 }
