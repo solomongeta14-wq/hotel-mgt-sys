@@ -26,7 +26,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Main Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/dashboard/rooms', label: 'Room Status', icon: BedDouble, permission: 'dashboard:rooms:view' },
+  { to: '/dashboard/rooms', label: 'Room Management', icon: BedDouble, permission: 'dashboard:rooms:view' },
   {
     to: '/dashboard/operations',
     label: 'Daily Operations',
@@ -166,11 +166,17 @@ export function Layout() {
               <Menu className="h-5 w-5" />
             </button>
             <div>
-              <h1 className="text-base font-semibold text-slate-900 sm:text-lg">
-                Hotel Operations Control Center
-              </h1>
+              <div className="flex items-center gap-2">
+                <h1 className="text-base font-semibold text-slate-900 sm:text-lg">
+                  Hotel Operations Control Center
+                </h1>
+                <span className="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 sm:inline-flex">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Live
+                </span>
+              </div>
               <p className="hidden text-xs text-slate-500 sm:block">
-                Module 01 — Real-time performance, occupancy, revenue, and alerts
+                Real-time hotel performance, room inventory, occupancy, revenue, and alerts
               </p>
             </div>
           </div>
