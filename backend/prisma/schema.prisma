@@ -118,20 +118,22 @@ model RolePermission {
 }
 
 model User {
-  id               String             @id @default(cuid())
-  email            String             @unique
-  passwordHash     String
-  fullName         String
-  phone            String?
-  isActive         Boolean            @default(true)
-  roleId           String
-  role             Role               @relation(fields: [roleId], references: [id])
-  lastLoginAt      DateTime?
-  auditLogs        AuditLog[]
-  resolvedAlerts   OperationalAlert[] @relation("AlertResolvedBy")
-  recordedActivities GuestActivity[]  @relation("ActivityRecordedBy")
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
+  id                     String                  @id @default(cuid())
+  email                  String                  @unique
+  passwordHash           String
+  fullName               String
+  phone                  String?
+  isActive               Boolean                 @default(true)
+  roleId                 String
+  role                   Role                    @relation(fields: [roleId], references: [id])
+  lastLoginAt            DateTime?
+  auditLogs              AuditLog[]
+  resolvedAlerts         OperationalAlert[]      @relation("AlertResolvedBy")
+  recordedActivities     GuestActivity[]         @relation("ActivityRecordedBy")
+  roomStatusChanges      RoomStatusHistory[]     @relation("RoomStatusChangedBy")
+  roomAssignmentChanges  RoomAssignmentHistory[] @relation("RoomAssignedBy")
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
 
   @@index([roleId])
 }
@@ -166,26 +168,65 @@ model RoomCategory {
 }
 
 model Room {
-  id               String             @id @default(cuid())
-  roomNumber       String             @unique
-  floor            Int
-  wing             String             @default("Main")
-  categoryId       String
-  category         RoomCategory       @relation(fields: [categoryId], references: [id])
-  capacity         Int                @default(2)
-  bedConfiguration String             @default("1 Queen Bed")
-  status           RoomStatus         @default(AVAILABLE)
-  isActive         Boolean            @default(true)
-  notes            String?
-  reservations     Reservation[]
-  alerts           OperationalAlert[]
-  activities       GuestActivity[]
-  isSeeded         Boolean            @default(false)
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
+  id                    String                  @id @default(cuid())
+  roomNumber            String                  @unique
+  floor                 Int
+  building              String                  @default("Main Building")
+  wing                  String                  @default("Main")
+  categoryId            String
+  category              RoomCategory            @relation(fields: [categoryId], references: [id])
+  capacity              Int                     @default(2)
+  bedConfiguration      String                  @default("1 Queen Bed")
+  description           String?
+  amenities             String[]                @default([])
+  facilities            String[]                @default([])
+  accessibilityFeatures String[]                @default([])
+  photos                String[]                @default([])
+  status                RoomStatus              @default(AVAILABLE)
+  outOfServiceReason    String?
+  isActive              Boolean                 @default(true)
+  notes                 String?
+  reservations          Reservation[]
+  alerts                OperationalAlert[]
+  activities            GuestActivity[]
+  statusHistory         RoomStatusHistory[]
+  assignmentHistory     RoomAssignmentHistory[]
+  isSeeded              Boolean                 @default(false)
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
 
   @@index([status, isActive])
   @@index([categoryId])
+}
+
+model RoomStatusHistory {
+  id             String     @id @default(cuid())
+  roomId         String
+  room           Room       @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  previousStatus RoomStatus
+  newStatus      RoomStatus
+  reason         String?
+  changedById    String?
+  changedBy      User?      @relation("RoomStatusChangedBy", fields: [changedById], references: [id])
+  createdAt      DateTime   @default(now())
+
+  @@index([roomId, createdAt])
+}
+
+model RoomAssignmentHistory {
+  id             String      @id @default(cuid())
+  roomId         String
+  room           Room        @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  reservationId  String
+  reservation    Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  previousRoomId String?
+  assignedById   String?
+  assignedBy     User?       @relation("RoomAssignedBy", fields: [assignedById], references: [id])
+  notes          String?
+  createdAt      DateTime    @default(now())
+
+  @@index([roomId, createdAt])
+  @@index([reservationId])
 }
 
 model Guest {
@@ -226,10 +267,11 @@ model Reservation {
   channel          BookingChannel     @default(STAFF)
   totalAmount      Decimal            @db.Decimal(12, 2)
   specialRequests  String?
-  payments         Payment[]
-  alerts           OperationalAlert[]
-  activities       GuestActivity[]
-  isSeeded         Boolean            @default(false)
+  payments          Payment[]
+  alerts            OperationalAlert[]
+  activities        GuestActivity[]
+  assignmentHistory RoomAssignmentHistory[]
+  isSeeded          Boolean                 @default(false)
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
 
