@@ -10,6 +10,7 @@ import {
   PaymentsDetailPage,
   RevenueDetailPage,
 } from './pages/DrilldownPages';
+import { CategoriesPricingPage } from './pages/CategoriesPricingPage';
 import { LoginPage } from './pages/LoginPage';
 import { MainDashboardPage } from './pages/MainDashboardPage';
 import { RoomsManagementPage } from './pages/RoomsManagementPage';
@@ -71,6 +72,22 @@ export function AppRoutes() {
           element={
             <PermissionGuard permission="dashboard:rooms:view">
               <RoomsManagementPage />
+            </PermissionGuard>
+          }
+        />
+        <Route
+          path="dashboard/categories"
+          element={
+            <PermissionGuard permission="category:view">
+              <CategoriesPricingPage />
+            </PermissionGuard>
+          }
+        />
+        <Route
+          path="categories"
+          element={
+            <PermissionGuard permission="category:view">
+              <CategoriesPricingPage />
             </PermissionGuard>
           }
         />
