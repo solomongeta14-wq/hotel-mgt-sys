@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Accessibility,
   CalendarClock,
@@ -34,7 +35,7 @@ export function RoomDetailDrawer({
       .finally(() => setLoading(false));
   }, [roomId]);
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex justify-end bg-slate-950/55 backdrop-blur-xs animate-fade-in"
       role="dialog"
@@ -256,6 +257,7 @@ export function RoomDetailDrawer({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

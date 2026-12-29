@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { ShieldAlert, X } from 'lucide-react';
 import { ApiError, api } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
@@ -47,7 +48,7 @@ export function RoomStatusModal({
     }
   }
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs animate-fade-in"
       role="dialog"
@@ -131,6 +132,7 @@ export function RoomStatusModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

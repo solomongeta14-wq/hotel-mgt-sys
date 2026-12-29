@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { BedDouble, X } from 'lucide-react';
 import { ApiError, api } from '../../api/client';
 import type { RoomCategoryItem, RoomDetailItem } from '../../types/dashboard';
@@ -72,7 +73,7 @@ export function RoomFormModal({ room, categories, onClose, onSaved }: RoomFormMo
     }
   }
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs animate-fade-in"
       role="dialog"
@@ -292,6 +293,7 @@ export function RoomFormModal({ room, categories, onClose, onSaved }: RoomFormMo
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
