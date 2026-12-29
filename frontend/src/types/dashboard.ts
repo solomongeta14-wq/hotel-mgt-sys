@@ -176,13 +176,104 @@ export interface DashboardOverview {
 export interface RoomCategoryItem {
   id: string;
   code: string;
+  categoryType: string;
   name: string;
   description: string | null;
   baseRate: number;
+  weeklyRate: number | null;
+  monthlyRate: number | null;
   maxAdults: number;
   maxChildren: number;
   bedType: string;
   amenities: string[];
+  extraBedRate: number;
+  extraGuestRate: number;
+  childRate: number;
+  taxRatePercent: number;
+  serviceChargePercent: number;
+  depositPercent: number;
+  cancellationPolicy: string;
+  isActive: boolean;
+  _count?: { rooms: number };
+}
+
+export interface RateRuleItem {
+  id: string;
+  categoryId: string;
+  name: string;
+  ruleType: 'SEASONAL' | 'WEEKEND' | 'HOLIDAY' | 'DATE_SPECIFIC';
+  adjustmentType: 'PERCENT' | 'FIXED' | 'OVERRIDE';
+  adjustmentValue: number;
+  startDate: string | null;
+  endDate: string | null;
+  daysOfWeek: number[];
+  priority: number;
+  isActive: boolean;
+  category: { id: string; code: string; name: string };
+}
+
+export interface PromotionItem {
+  id: string;
+  code: string;
+  name: string;
+  categoryId: string | null;
+  discountType: 'PERCENT' | 'FIXED';
+  discountValue: number;
+  minNights: number;
+  validFrom: string;
+  validTo: string;
+  isActive: boolean;
+  category: { id: string; code: string; name: string } | null;
+}
+
+export interface RateChangeHistoryItem {
+  id: string;
+  categoryId: string;
+  previousBaseRate: number;
+  newBaseRate: number;
+  previousWeeklyRate: number | null;
+  newWeeklyRate: number | null;
+  previousMonthlyRate: number | null;
+  newMonthlyRate: number | null;
+  reason: string;
+  status: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
+  createdAt: string;
+  approvedAt: string | null;
+  category: { id: string; code: string; name: string };
+  requestedBy: { id: string; fullName: string };
+  approvedBy: { id: string; fullName: string } | null;
+}
+
+export interface AvailabilityQuoteItem {
+  category: RoomCategoryItem;
+  operationalRoomCount: number;
+  availableCount: number;
+  quote: {
+    nights: number;
+    pricingPlan: 'NIGHTLY' | 'WEEKLY' | 'MONTHLY';
+    roomSubtotal: number;
+    extraGuestCharge: number;
+    childCharge: number;
+    extraBedCharge: number;
+    discountAmount: number;
+    appliedPromoCode: string | null;
+    netSubtotal: number;
+    taxAmount: number;
+    serviceChargeAmount: number;
+    grandTotal: number;
+    depositRequired: number;
+    depositPercent: number;
+    taxRatePercent: number;
+    serviceChargePercent: number;
+    cancellationPolicy: string;
+    nightlyBreakdown: Array<{
+      date: string;
+      baseRate: number;
+      appliedRuleName: string | null;
+      ruleType: string | null;
+      nightlyRate: number;
+    }>;
+  };
 }
 
 export interface RoomStatusHistoryItem {
