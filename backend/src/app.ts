@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import { env } from './config/env.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { authRouter } from './routes/auth.routes.js';
+import { categoriesRouter } from './routes/categories.routes.js';
 import { dashboardRouter } from './routes/dashboard.routes.js';
 import { healthRouter } from './routes/health.routes.js';
 import { roomsRouter } from './routes/rooms.routes.js';
@@ -38,6 +39,7 @@ export function createApp() {
   app.use('/api/auth', authRouter);
   app.use('/api/dashboard', dashboardRouter);
   app.use('/api/rooms', roomsRouter);
+  app.use('/api/categories', categoriesRouter);
 
   app.use((_req, res) => {
     res.status(404).json({

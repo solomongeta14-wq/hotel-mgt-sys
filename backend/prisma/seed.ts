@@ -1,5 +1,6 @@
 import {
   ActivityType,
+  AdjustmentType,
   AlertCategory,
   AlertSeverity,
   AlertStatus,
@@ -8,6 +9,8 @@ import {
   PaymentMethod,
   PaymentStatus,
   PrismaClient,
+  RateChangeStatus,
+  RateRuleType,
   ReservationStatus,
   RoomStatus,
 } from '@prisma/client';
@@ -70,6 +73,9 @@ export async function seedDatabase(): Promise<void> {
     { code: PERMISSIONS.ROOM_STATUS_UPDATE, name: 'Update Room Cleaning Status', module: 'rooms' },
     { code: PERMISSIONS.ROOM_OUT_OF_SERVICE, name: 'Mark Rooms Out of Service', module: 'rooms' },
     { code: PERMISSIONS.ROOM_ASSIGN, name: 'Assign Rooms to Reservations', module: 'rooms' },
+    { code: PERMISSIONS.CATEGORY_VIEW, name: 'View Room Categories & Rates', module: 'categories' },
+    { code: PERMISSIONS.CATEGORY_MANAGE, name: 'Manage Categories, Rules & Promotions', module: 'categories' },
+    { code: PERMISSIONS.PRICING_APPROVE, name: 'Approve Room Rate Changes', module: 'categories' },
   ];
 
   const permissionMap = new Map<string, string>();
@@ -151,6 +157,7 @@ export async function seedDatabase(): Promise<void> {
   ];
 
   let managerUserId = '';
+  let accountantUserId = '';
   for (const u of demoUsers) {
     const upserted = await prisma.user.upsert({
       where: { email: u.email },
@@ -172,9 +179,15 @@ export async function seedDatabase(): Promise<void> {
     if (u.roleCode === ROLES.GENERAL_MANAGER) {
       managerUserId = upserted.id;
     }
+    if (u.roleCode === ROLES.ACCOUNTANT) {
+      accountantUserId = upserted.id;
+    }
   }
 
   // Clear previously seeded operational records idempotently
+  await prisma.rateChangeHistory.deleteMany({});
+  await prisma.rateRule.deleteMany({ where: { isSeeded: true } });
+  await prisma.promotion.deleteMany({ where: { isSeeded: true } });
   await prisma.roomAssignmentHistory.deleteMany({});
   await prisma.roomStatusHistory.deleteMany({});
   await prisma.operationalAlert.deleteMany({ where: { isSeeded: true } });
@@ -187,43 +200,83 @@ export async function seedDatabase(): Promise<void> {
   const categorySeeds = [
     {
       code: 'STD-SGL',
+      categoryType: 'SINGLE',
       name: 'Standard Single',
       description: 'Cozy city-view room ideal for solo business travelers',
       baseRate: 3200,
+      weeklyRate: 19500,
+      monthlyRate: 74000,
       maxAdults: 1,
       maxChildren: 0,
       bedType: 'Single',
       amenities: ['Wi-Fi', 'Work Desk', 'Smart TV', 'Coffee Maker'],
+      extraBedRate: 750,
+      extraGuestRate: 900,
+      childRate: 450,
+      taxRatePercent: 15,
+      serviceChargePercent: 10,
+      depositPercent: 25,
+      cancellationPolicy: 'Free cancellation up to 24 hours before check-in; 1 night penalty thereafter.',
     },
     {
       code: 'DLX-DBL',
+      categoryType: 'DELUXE',
       name: 'Deluxe Double',
       description: 'Spacious double room with balcony and lounge seating',
       baseRate: 5400,
+      weeklyRate: 33600,
+      monthlyRate: 126000,
       maxAdults: 2,
       maxChildren: 1,
       bedType: 'Queen',
       amenities: ['Wi-Fi', 'Balcony', 'Minibar', 'Rain Shower', 'Safe'],
+      extraBedRate: 1100,
+      extraGuestRate: 1400,
+      childRate: 650,
+      taxRatePercent: 15,
+      serviceChargePercent: 10,
+      depositPercent: 30,
+      cancellationPolicy: 'Free cancellation up to 48 hours before arrival; 50% deposit retained after.',
     },
     {
       code: 'EXEC-SUITE',
+      categoryType: 'EXECUTIVE',
       name: 'Executive Suite',
       description: 'Separate living area, dining nook, and club lounge access',
       baseRate: 9800,
+      weeklyRate: 61500,
+      monthlyRate: 230000,
       maxAdults: 3,
       maxChildren: 2,
       bedType: 'King',
       amenities: ['Wi-Fi', 'Club Access', 'Espresso Machine', 'Bathtub', 'Airport Shuttle'],
+      extraBedRate: 1600,
+      extraGuestRate: 2000,
+      childRate: 900,
+      taxRatePercent: 15,
+      serviceChargePercent: 10,
+      depositPercent: 40,
+      cancellationPolicy: 'Free cancellation up to 72 hours before check-in; non-refundable inside 72h.',
     },
     {
       code: 'PRES-SUITE',
+      categoryType: 'SUITE',
       name: 'Presidential Suite',
       description: 'Panoramic top-floor suite with private terrace and concierge',
       baseRate: 18500,
+      weeklyRate: 118000,
+      monthlyRate: 440000,
       maxAdults: 4,
       maxChildren: 2,
       bedType: 'King + Twin',
       amenities: ['Private Terrace', 'Butler Service', 'Jacuzzi', 'Meeting Room'],
+      extraBedRate: 2500,
+      extraGuestRate: 3000,
+      childRate: 1200,
+      taxRatePercent: 15,
+      serviceChargePercent: 10,
+      depositPercent: 50,
+      cancellationPolicy: '50% advance deposit required; free modification up to 7 days prior.',
     },
   ];
 
@@ -231,11 +284,139 @@ export async function seedDatabase(): Promise<void> {
     categorySeeds.map((cat) =>
       prisma.roomCategory.upsert({
         where: { code: cat.code },
-        update: { ...cat, isSeeded: true },
-        create: { ...cat, isSeeded: true },
+        update: { ...cat, isActive: true, isSeeded: true },
+        create: { ...cat, isActive: true, isSeeded: true },
       }),
     ),
   );
+
+  // 5b. Rate Rules (Seasonal, Weekend, Holiday)
+  await prisma.rateRule.createMany({
+    data: [
+      {
+        categoryId: categories[1].id,
+        name: 'Weekend Premium (Fri & Sat)',
+        ruleType: RateRuleType.WEEKEND,
+        adjustmentType: AdjustmentType.PERCENT,
+        adjustmentValue: 15,
+        daysOfWeek: [5, 6],
+        priority: 20,
+        isActive: true,
+        isSeeded: true,
+      },
+      {
+        categoryId: categories[2].id,
+        name: 'African Union Summit Peak Season',
+        ruleType: RateRuleType.SEASONAL,
+        adjustmentType: AdjustmentType.PERCENT,
+        adjustmentValue: 20,
+        startDate: utcDayOffset(-5, 0),
+        endDate: utcDayOffset(45, 23),
+        priority: 30,
+        isActive: true,
+        isSeeded: true,
+      },
+      {
+        categoryId: categories[0].id,
+        name: 'New Year Holiday Flat Surcharge',
+        ruleType: RateRuleType.HOLIDAY,
+        adjustmentType: AdjustmentType.FIXED,
+        adjustmentValue: 500,
+        startDate: utcDayOffset(5, 0),
+        endDate: utcDayOffset(20, 23),
+        priority: 25,
+        isActive: true,
+        isSeeded: true,
+      },
+    ],
+  });
+
+  // 5c. Promotions & Discounts
+  await prisma.promotion.upsert({
+    where: { code: 'HORIZON15' },
+    update: {
+      name: 'Direct Booking 15% Off',
+      categoryId: null,
+      discountType: AdjustmentType.PERCENT,
+      discountValue: 15,
+      minNights: 2,
+      validFrom: utcDayOffset(-30, 0),
+      validTo: utcDayOffset(180, 23),
+      isActive: true,
+      isSeeded: true,
+    },
+    create: {
+      code: 'HORIZON15',
+      name: 'Direct Booking 15% Off',
+      categoryId: null,
+      discountType: AdjustmentType.PERCENT,
+      discountValue: 15,
+      minNights: 2,
+      validFrom: utcDayOffset(-30, 0),
+      validTo: utcDayOffset(180, 23),
+      isActive: true,
+      isSeeded: true,
+    },
+  });
+
+  await prisma.promotion.upsert({
+    where: { code: 'CORP500' },
+    update: {
+      name: 'Corporate Partner Fixed Discount',
+      categoryId: categories[1].id,
+      discountType: AdjustmentType.FIXED,
+      discountValue: 500,
+      minNights: 1,
+      validFrom: utcDayOffset(-30, 0),
+      validTo: utcDayOffset(180, 23),
+      isActive: true,
+      isSeeded: true,
+    },
+    create: {
+      code: 'CORP500',
+      name: 'Corporate Partner Fixed Discount',
+      categoryId: categories[1].id,
+      discountType: AdjustmentType.FIXED,
+      discountValue: 500,
+      minNights: 1,
+      validFrom: utcDayOffset(-30, 0),
+      validTo: utcDayOffset(180, 23),
+      isActive: true,
+      isSeeded: true,
+    },
+  });
+
+  // 5d. Rate Change History (1 approved, 1 pending approval)
+  await prisma.rateChangeHistory.createMany({
+    data: [
+      {
+        categoryId: categories[1].id,
+        previousBaseRate: 5000,
+        newBaseRate: 5400,
+        previousWeeklyRate: 31500,
+        newWeeklyRate: 33600,
+        previousMonthlyRate: 118000,
+        newMonthlyRate: 126000,
+        reason: 'Q4 inflation and utility adjustment',
+        status: RateChangeStatus.APPROVED,
+        requestedById: accountantUserId,
+        approvedById: managerUserId,
+        approvedAt: utcDayOffset(-14, 10),
+      },
+      {
+        categoryId: categories[2].id,
+        previousBaseRate: 9800,
+        newBaseRate: 10500,
+        previousWeeklyRate: 61500,
+        newWeeklyRate: 66000,
+        previousMonthlyRate: 230000,
+        newMonthlyRate: 245000,
+        reason: 'Proposed Q1 executive lounge upgrade pricing',
+        status: RateChangeStatus.PENDING_APPROVAL,
+        requestedById: accountantUserId,
+      },
+    ],
+  });
 
   // 6. Rooms (20 rooms across statuses)
   const roomSpecs: Array<{

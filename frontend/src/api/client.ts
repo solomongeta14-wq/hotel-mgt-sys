@@ -1,6 +1,7 @@
 import type {
   AssignableReservation,
   AuthUser,
+  AvailabilityQuoteItem,
   BookingItem,
   CreateRoomPayload,
   DashboardOverview,
@@ -8,6 +9,9 @@ import type {
   OperationalAlertItem,
   PaymentItem,
   PeriodPreset,
+  PromotionItem,
+  RateChangeHistoryItem,
+  RateRuleItem,
   RevenueSummary,
   RoomCategoryItem,
   RoomDetailItem,
@@ -195,5 +199,76 @@ export const api = {
     request<unknown>(`/api/rooms/${id}/assign`, {
       method: 'POST',
       body: JSON.stringify({ reservationId, notes }),
+    }),
+
+  // Module 03: Room Categories & Pricing APIs
+  listCategories: (includeInactive = false) =>
+    request<RoomCategoryItem[]>(`/api/categories?includeInactive=${includeInactive}`),
+
+  createCategory: (payload: Record<string, unknown>) =>
+    request<RoomCategoryItem>('/api/categories', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateCategory: (id: string, payload: Record<string, unknown>) =>
+    request<RoomCategoryItem>(`/api/categories/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  getAvailabilityQuotes: (params: {
+    checkInDate: string;
+    checkOutDate: string;
+    adults: number;
+    children: number;
+    extraBeds: number;
+    promoCode?: string;
+  }) => {
+    const qs = new URLSearchParams({
+      checkInDate: params.checkInDate,
+      checkOutDate: params.checkOutDate,
+      adults: String(params.adults),
+      children: String(params.children),
+      extraBeds: String(params.extraBeds),
+    });
+    if (params.promoCode) qs.set('promoCode', params.promoCode);
+    return request<AvailabilityQuoteItem[]>(`/api/categories/availability-quote?${qs.toString()}`);
+  },
+
+  listRateRules: () => request<RateRuleItem[]>('/api/categories/rate-rules'),
+
+  createRateRule: (payload: Record<string, unknown>) =>
+    request<RateRuleItem>('/api/categories/rate-rules', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  toggleRateRule: (id: string, isActive: boolean) =>
+    request<RateRuleItem>(`/api/categories/rate-rules/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive }),
+    }),
+
+  listPromotions: () => request<PromotionItem[]>('/api/categories/promotions'),
+
+  createPromotion: (payload: Record<string, unknown>) =>
+    request<PromotionItem>('/api/categories/promotions', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  listRateChanges: () => request<RateChangeHistoryItem[]>('/api/categories/rate-changes'),
+
+  requestRateChange: (categoryId: string, payload: Record<string, unknown>) =>
+    request<RateChangeHistoryItem>(`/api/categories/${categoryId}/rate-change`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  reviewRateChange: (changeId: string, decision: 'APPROVED' | 'REJECTED') =>
+    request<RateChangeHistoryItem>(`/api/categories/rate-changes/${changeId}/review`, {
+      method: 'PATCH',
+      body: JSON.stringify({ decision }),
     }),
 };

@@ -8,6 +8,7 @@ import {
   CreditCard,
   Hotel,
   LayoutDashboard,
+  Layers,
   LogOut,
   Menu,
   ShieldCheck,
@@ -27,6 +28,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Main Dashboard', icon: LayoutDashboard, end: true },
   { to: '/dashboard/rooms', label: 'Room Management', icon: BedDouble, permission: 'dashboard:rooms:view' },
+  { to: '/dashboard/categories', label: 'Categories & Pricing', icon: Layers, permission: 'category:view' },
   {
     to: '/dashboard/operations',
     label: 'Daily Operations',
